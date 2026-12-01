@@ -39,10 +39,11 @@ As a free CLI validator use python3-xmlschema.
     and extended definitions. However, it shares most fields and
     especially all normalized values with openCost.
 
-    Technical note: XML schema can not _extend_ `xs:all` elements
-    that are commonly used in openCost. The work around consists in
-    using `xs:restrict` for types that need to be extended and repeat
-    all entries from the original element.
+    Technical note: the types below are _extended_ with `xs:extension`
+    inside an `xs:redefine` block. This requires XML Schema 1.1 (see
+    `vc:minVersion`), which is what allows an `xs:all` particle to grow
+    an additional `xs:all` group. Schema 1.0 would need `xs:restriction`
+    plus a full repetition of the base content.
   </xs:documentation>
 </xs:annotation>
 
@@ -60,13 +61,15 @@ As a free CLI validator use python3-xmlschema.
             `extension` ensures that all elements from the exchange
             format element are still valid.
 
-            **Note** tests that span several sub-elements have to be
-            palced here, as otherwise the schema processor may not see
-            the relevant entries.
+            **Note** tests that span several sub-elements can not be
+            placed here: an assert on this type only sees the subtree
+            below a single `publication`. Record-level rules live on
+            `intern_data_type` further down.
           </xs:documentation>
         </xs:annotation>
         <xs:complexContent>
             <xs:extension base="publication_type">
+                <xs:all>
                     <!--
                     <xs:element name="primary_identifier" type="publication_primary_identifier" minOccurs="0" />
                     <xs:element name="secondary_identifiers" type="publication_secondary_identifiers" minOccurs="0" />
@@ -76,7 +79,6 @@ As a free CLI validator use python3-xmlschema.
                     <xs:element name="cost_data" type="publication_cost_data_type" />
                     -->
 
-                <xs:all>
                     <!-- TODO check mandatory / optional -->
                     <xs:element name="manuscript_id"     minOccurs="0" type="xs:string" />
                     <!-- FIXME naming things -->
@@ -84,21 +86,6 @@ As a free CLI validator use python3-xmlschema.
                     <xs:element name="approval"          minOccurs="0" type="xs:boolean" />
                     <xs:element name="eligible"          minOccurs="0" type="eligible_type" />
                 </xs:all>
-                <!--
-                If there is any contract-based payment a contract has to be linked
-                Note: it is enogh to test for global presence as there is only one
-                      openCost block per record and this schema is meant to define
-                      exactly this one record stored.
-                -->
-                <xs:assert test="
-                    not(exists(//opencost:payment_model[. = 'contract-based']))
-                    or (
-                        ( exists(//opencost:part_of_contract) and
-                          string-length(normalize-space(//opencost:primary_identifier/value)) > 0 and
-                          string-length(normalize-space(//opencost:primary_identifier/type)) > 0
-                        )
-                    )
-                "/>
             </xs:extension>
         </xs:complexContent>
     </xs:complexType>
@@ -153,7 +140,7 @@ As a free CLI validator use python3-xmlschema.
                     opencost:payment_model = 'contract-based'
                     or exists(opencost:payment_method)
                 "/>
-                </xs:extension>
+            </xs:extension>
         </xs:complexContent>
     </xs:complexType>
 
@@ -294,6 +281,48 @@ As a free CLI validator use python3-xmlschema.
   <xs:sequence>
     <xs:element name="fund" minOccurs="1" maxOccurs="unbounded" type="eligible_id_type" />
   </xs:sequence>
+</xs:complexType>
+
+<!-- ************************************************************ -->
+<!--                record level type of the storage format       -->
+<!--
+     `data_type` itself is NOT redefined: inside an `xs:redefine` the base type
+     may be referenced only once, and the three extensions above already consume
+     that reference. The root element therefore gets its own type, derived from
+     the exchange `data_type` and carrying the rules that span record level
+     content.
+-->
+<xs:complexType name="intern_data_type">
+    <xs:annotation>
+      <xs:appinfo>Root element of the storage format</xs:appinfo>
+      <xs:documentation xml:lang="en">
+        Same content model as the exchange format, plus the checks that
+        need a view across all publications and contracts of the record.
+      </xs:documentation>
+    </xs:annotation>
+    <xs:complexContent>
+        <xs:restriction base="data_type">
+            <xs:choice maxOccurs="unbounded">
+                <xs:element name="publication" type="publication_type" />
+                <xs:element name="contract" type="contract_type" />
+            </xs:choice>
+            <!--
+            If there is any contract-based payment a contract has to be linked.
+            Note: it is enough to test for global presence, as there is only one
+            openCost block per record and this schema describes exactly this one
+            stored record.
+            -->
+            <xs:assert test="
+                not(exists(//opencost:payment_model[. = 'contract-based']))
+                or (
+                    ( exists(//opencost:part_of_contract) and
+                      string-length(normalize-space(//opencost:part_of_contract/opencost:primary_identifier/opencost:value)) > 0 and
+                      string-length(normalize-space(//opencost:part_of_contract/opencost:primary_identifier/opencost:type)) > 0
+                    )
+                )
+            "/>
+        </xs:restriction>
+    </xs:complexContent>
 </xs:complexType>
 
 <xs:simpleType name="eligible_id_type">

@@ -13,6 +13,6 @@
 
 <xs:include schemaLocation="opencost_types_intern.xsd" />
 
-<xs:element name="data" type="opencost:data_type" />
+<xs:element name="data" type="opencost:intern_data_type" />
 
 </xs:schema>
