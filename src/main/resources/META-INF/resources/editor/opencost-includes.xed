@@ -107,8 +107,8 @@
           <!-- Dreifachauswahl: true, false, empty -->
           <!-- + Subkategorie? -->
           <div class="form-group col-md-4">
-            <xed:bind xpath="opencost:authorisation">
-              <label>Authorisation</label>
+            <xed:bind xpath="opencost:approval">
+              <label>Approval</label>
               <select class="form-control">
                 <option value="">none</option>
                 <option value="true">true</option>
@@ -368,6 +368,13 @@
                                 <td class="opencost__payment_model">
                                   <xed:bind xpath="opencost:payment_model">
                                     <select class="form-control form-control-sm">
+                                      <!--
+                                      Empty option on purpose: payment_model is
+                                      optional in the storage schema. Without it
+                                      an untouched save would write a value and
+                                      trip the intern gate assert.
+                                      -->
+                                      <option value="">(please choose)</option>
                                       <option value="article-based">article-based</option>
                                       <option value="contract-based">contract-based</option>
                                     </select>
