@@ -115,29 +115,67 @@ As a free CLI validator use python3-xmlschema.
                     -->
 
                 <xs:all>
-                    <!-- TODO check mandatory / optional -->
-                    <xs:element name="payment_status"                    type="payment_status_type" />
+                    <!--
+                    All intern-only fields are OPTIONAL so that an exchange-only
+                    record (which carries none of them) stays valid against the
+                    storage format. The gate assert below turns the group into an
+                    all-or-nothing block: as soon as one of them is present, the
+                    record claims to be a real internal record and all required
+                    intern fields must be filled.
+                    -->
+                    <xs:element name="payment_status"      minOccurs="0" type="payment_status_type" />
                     <xs:element name="payment_method"      minOccurs="0" type="payment_method_type" />
-                    <xs:element name="payment_model"                     type="publication_payment_model_type" />
+                    <xs:element name="payment_model"       minOccurs="0" type="publication_payment_model_type" />
 
                     <!-- TODO should `orignal_` be `invoice_`` -->
                     <xs:element name="original_currency"   minOccurs="0" type="currency" />
                     <xs:element name="original_amount"     minOccurs="0" type="xs:decimal" />
 
-                    <xs:element name="paying_unit"                       type="xs:string" />
-                    <xs:element name="gl_account"                        type="xs:string" />
-                    <xs:element name="cost_centre"                       type="xs:string" />
+                    <xs:element name="paying_unit"         minOccurs="0" type="xs:string" />
+                    <xs:element name="gl_account"          minOccurs="0" type="xs:string" />
+                    <xs:element name="cost_centre"         minOccurs="0" type="xs:string" />
                     <xs:element name="transfer_reference"  minOccurs="0" type="xs:string" />
                     <xs:element name="comment"             minOccurs="0" type="xs:string" />
-                    <xs:element name="processing_date"                   type="date_format" />
+                    <xs:element name="processing_date"     minOccurs="0" type="date_format" />
 
                 </xs:all>
                 <xs:assert test="not(exists(original_amount)) or (string(original_amount) castable as xs:float)"/>
                 <xs:assert test="not(exists(amount)) or (string(amount) castable as xs:float)"/>
                 <xs:assert test="not(exists(vat)) or (string(vat) castable as xs:float)"/>
-                <!-- if the payment is article based, the payment_method is mandatory -->
+
+                <!--
+                GATE: all intern fields are optional, but as a group they are
+                all-or-nothing. No intern element at all means "this is an
+                exchange-only record" and the assert is vacuous; one intern
+                element means "this is an internal record" and every intern
+                field that the storage format declares as mandatory must be
+                present.
+
+                This rule lives here (per amount_paid) and not on
+                intern_data_type, because amounts of the SAME record may be
+                in different states and an assert on the enclosing type only
+                sees its own subtree.
+                -->
                 <xs:assert test="
-                    opencost:payment_model = 'contract-based'
+                    not(exists(opencost:payment_status) or exists(opencost:payment_model)
+                        or exists(opencost:paying_unit) or exists(opencost:gl_account)
+                        or exists(opencost:cost_centre) or exists(opencost:processing_date))
+                    or (
+                        exists(opencost:payment_status) and exists(opencost:payment_model)
+                        and exists(opencost:paying_unit) and exists(opencost:gl_account)
+                        and exists(opencost:cost_centre) and exists(opencost:processing_date)
+                    )
+                "/>
+
+                <!--
+                Article based payments need a payment method. Must stay scoped
+                to records that actually carry intern content - otherwise it
+                fires on exchange-only records. Note payment_model is absent in
+                that case, so `payment_model = 'contract-based'` is false.
+                -->
+                <xs:assert test="
+                    not(exists(opencost:payment_model))
+                    or opencost:payment_model = 'contract-based'
                     or exists(opencost:payment_method)
                 "/>
             </xs:extension>
@@ -161,21 +199,39 @@ As a free CLI validator use python3-xmlschema.
                     -->
 
                 <xs:all>
-                    <xs:element name="payment_status"                    type="payment_status_type" />
+                    <!-- see publication_amount_paid_type: optional, gated as a group -->
+                    <xs:element name="payment_status"      minOccurs="0" type="payment_status_type" />
                     <xs:element name="payment_method"      minOccurs="0" type="payment_method_type" />
-                    <xs:element name="payment_model"                     type="contract_payment_model_type" />
+                    <xs:element name="payment_model"       minOccurs="0" type="contract_payment_model_type" />
 
                     <!-- TODO should `orignal_` be `invoice_`` -->
                     <xs:element name="original_currency"   minOccurs="0" type="currency" />
                     <xs:element name="original_amount"     minOccurs="0" type="xs:decimal" />
 
-                    <xs:element name="gl_account"                        type="xs:string" />
-                    <xs:element name="paying_unit"                       type="xs:string" />
-                    <xs:element name="cost_centre"                       type="xs:string" />
+                    <xs:element name="gl_account"          minOccurs="0" type="xs:string" />
+                    <xs:element name="paying_unit"         minOccurs="0" type="xs:string" />
+                    <xs:element name="cost_centre"         minOccurs="0" type="xs:string" />
                     <xs:element name="transfer_reference"  minOccurs="0" type="xs:string" />
                     <xs:element name="comment"             minOccurs="0" type="xs:string" />
-                    <xs:element name="processing_date"                   type="date_format" />
+                    <xs:element name="processing_date"     minOccurs="0" type="date_format" />
                 </xs:all>
+
+                <!--
+                GATE: see publication_amount_paid_type. Must be mirrored here,
+                otherwise contracts and publications would behave differently.
+                `payment_method` has no article/contract-based rule here: the
+                contract payment model vocabulary has no 'contract-based' value.
+                -->
+                <xs:assert test="
+                    not(exists(opencost:payment_status) or exists(opencost:payment_model)
+                        or exists(opencost:paying_unit) or exists(opencost:gl_account)
+                        or exists(opencost:cost_centre) or exists(opencost:processing_date))
+                    or (
+                        exists(opencost:payment_status) and exists(opencost:payment_model)
+                        and exists(opencost:paying_unit) and exists(opencost:gl_account)
+                        and exists(opencost:cost_centre) and exists(opencost:processing_date)
+                    )
+                "/>
             </xs:extension>
         </xs:complexContent>
     </xs:complexType>
