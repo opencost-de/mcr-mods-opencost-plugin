@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  eligible guard: a publication-level list of fund references.
+
+  `eligible` is a DIRECT child of `publication_type` (opencost_types_intern.xsd:87),
+  NOT part of `publication_amount_paid_type`. It is a sequence of `fund`
+  (1..unbounded), each of the enum type `eligible_id_type`. One publication may
+  legitimately be funded from several sources, hence two funds here.
+
+  This fixture pins the shape the editor writes after the fix: one `<fund>` per
+  repeated <select>, values taken verbatim from the enumeration. If this becomes
+  invalid, either the enumeration changed or `fund` stopped being repeatable -
+  and the editor's hand-maintained <option> list is wrong too.
+-->
+<data xmlns="https://opencost.de">
+  <publication>
+    <primary_identifier>
+      <doi>10.1000/eligible-multi</doi>
+    </primary_identifier>
+    <institution>
+      <name>
+        <value>DESY</value>
+        <type>short</type>
+      </name>
+    </institution>
+    <publication_type>https://purl.org/coar/resource_type/c_2df8fbb1</publication_type>
+    <cost_data>
+      <part_of_contract>
+        <group_id>DEAL: Wiley 2026</group_id>
+        <primary_identifier>
+          <value>opencost-2026-001</value>
+          <type>opencostid</type>
+        </primary_identifier>
+      </part_of_contract>
+    </cost_data>
+    <eligible>
+      <fund>Publikationsfond</fund>
+      <fund>EU Grant</fund>
+    </eligible>
+  </publication>
+</data>

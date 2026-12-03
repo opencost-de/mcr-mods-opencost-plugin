@@ -92,15 +92,27 @@
         </div>
         <div class="form-row">
           <!-- ToDo: check if we should use mods:classification here -->
-          <!-- Dreifachauswahl: true, false, empty -->
+          <!-- Publication-level list of fund references, NOT a per
+               amount_paid switch: opencost_types_intern.xsd declares
+               eligible_type as a sequence of fund (1..unbounded), each of
+               eligible_id_type, and eligible sits in publication_type.
+               The option values are the eligible_id_type enumeration and
+               MUST be kept in sync with the schema - an out-of-vocabulary
+               stored value is not offered and would be overwritten on save.
+               No value="" option on purpose: an empty string is not a member
+               of eligible_id_type, so it would save an invalid <fund>. -->
           <div class="form-group col-md-4">
             <xed:bind xpath="opencost:eligible">
               <label>Eligibility</label>
-              <select class="form-control">
-                <option value="">none</option>
-                <option value="true">true</option>
-                <option value="false">false</option>
-              </select>
+              <xed:repeat xpath="opencost:fund">
+                <select class="form-control form-control-sm {$xed-validation-marker}">
+                  <option value="None">None</option>
+                  <option value="Bibliotheksetat">Bibliotheksetat</option>
+                  <option value="Publikationsfond">Publikationsfond</option>
+                  <option value="Open Access Publikationskosten">Open Access Publikationskosten</option>
+                  <option value="EU Grant">EU Grant</option>
+                </select>
+              </xed:repeat>
             </xed:bind>
           </div>
           <!-- ToDo: check if we should use mods:classification here -->

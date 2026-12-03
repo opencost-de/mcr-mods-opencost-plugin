@@ -66,6 +66,18 @@ CASES = [
         False,
         "contract-based payment requires part_of_contract",
     ),
+    (
+        ROOT / "t/fixtures/eligible-multi-fund.xml",
+        INTERN,
+        True,
+        "eligible is a publication-level list of repeatable fund references",
+    ),
+    (
+        ROOT / "t/invalid/eligible-bad-fund.xml",
+        INTERN,
+        False,
+        "fund must be a member of the closed eligible_id_type vocabulary",
+    ),
 ]
 
 
