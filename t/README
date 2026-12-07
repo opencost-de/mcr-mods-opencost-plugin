@@ -1,0 +1,44 @@
+t/ - the openCost plugin's test corpus
+======================================
+
+There is no Maven test phase in this project. `python3 t/check.py` IS the test
+suite: exit 0 means every verdict matched, anything else prints what failed.
+
+    python3 t/check.py        # from the repo root
+
+Two stages, both must pass:
+
+1. DERIVATION - runs `src/main/resources/xsl/intern2exchange.xsl` over the
+   fixtures and compares the result with an expected document, and asserts the
+   output carries no intern element and no element outside `https://opencost.de`.
+2. VALIDATION - validates `fixtures/` (expected valid, unless the case says
+   otherwise) and `invalid/` (expected invalid) against `src/main/resources/xsd/`.
+
+Why BOTH: validation alone is not a test of this stylesheet. An exchange
+document that lost everything optional - `<data/>`, or an `amount_paid` without
+its `vat` - is still VALID, so a transform that drops too much passes a
+validation-only check. Only the comparison against an expected derivation sees
+that. Equally, comparison alone is not enough: it would happily accept an
+expected file that happens to be invalid.
+
+Contents:
+
+| File | What it pins |
+|---|---|
+| `fixtures/exchange-only.xml` | plain exchange document; valid against BOTH schemas (Round A guard) |
+| `fixtures/intern-full.xml` | every intern-only field present; valid intern, INVALID exchange (golden rule) |
+| `fixtures/intern-full-exchange.xml` | the expected derivation of `intern-full.xml` |
+| `fixtures/eligible-multi-fund.xml` | `eligible` as a repeatable list of `fund` references |
+| `invalid/gate-a-partial.xml` | a partial set of the Gate A intern fields is rejected |
+| `invalid/contract-missing.xml` | `payment_model=contract-based` without `part_of_contract` |
+| `invalid/eligible-bad-fund.xml` | `fund` outside the closed `eligible_id_type` vocabulary |
+
+Regenerate `intern-full-exchange.xml` (and DIFF it) after any change to the
+stylesheet or to the intern schema - never edit it to make a test pass. A red
+run after a deliberate change is the point of the corpus.
+
+The intern schema is XSD 1.1 (`xs:redefine` + `xs:extension` + `xs:assert`),
+so the script uses `xmlschema.XMLSchema11`. An XSD 1.0 validator does not fail
+loudly on it: it reports ZERO global elements and every document then "fails"
+for the wrong reason. It also refuses to start if the intern schema declares no
+global `data` element.

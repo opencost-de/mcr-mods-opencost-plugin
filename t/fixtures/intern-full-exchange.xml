@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  EXPECTED DERIVATION of t/fixtures/intern-full.xml.
+
+  `intern2exchange.xsl` run on intern-full.xml MUST produce exactly this document
+  (compared modulo whitespace and comments - see t/check.py). It is the
+  byte-level half of the derivation test; validation alone cannot prove this,
+  because a derivation that dropped too much would still be a VALID exchange
+  document as long as the mandatory containers are intact.
+
+  What changed against the input, and nothing else:
+    - <manuscript_id>, <categories>, <approval>, <eligible>      (publication)
+    - the 11 intern leaves inside <amount_paid>                  (payment_*,
+      original_*, paying_unit, gl_account, cost_centre,
+      transfer_reference, comment, processing_date)
+  What explicitly SURVIVED:
+    - <part_of_contract>  - exchange element, and the record-level rule makes it
+                            load-bearing once payment_model was dropped with
+                            contract-based; removing it would change meaning.
+    - <dates> with both dates, <amounts_paid> with its one amount - both are
+      MANDATORY inside an exchange <invoice>.
+    - <vat> - optional in exchange, so it stays.
+    - <invoice_number> - optional in exchange, stays.
+
+  Regenerate (and diff!) after ANY change to intern2exchange.xsl or to the
+  intern schema - do not hand-edit this file to make a test pass.
+-->
+<data xmlns="https://opencost.de">
+  <publication>
+    <primary_identifier>
+      <doi>10.1000/intern-full</doi>
+    </primary_identifier>
+    <institution>
+      <name>
+        <value>DESY</value>
+        <type>short</type>
+      </name>
+      <id>
+        <value>https://ror.org/018mejw64</value>
+        <type>ror</type>
+      </id>
+      <id>
+        <value>12345</value>
+        <type>ringgold</type>
+      </id>
+    </institution>
+    <publication_type>https://purl.org/coar/resource_type/c_2df8fbb1</publication_type>
+    <cost_data>
+      <part_of_contract>
+        <group_id>DEAL: Wiley 2026</group_id>
+        <primary_identifier>
+          <value>ESAC-1</value>
+          <type>ESAC</type>
+        </primary_identifier>
+      </part_of_contract>
+      <invoice>
+        <invoice_number>INV-1</invoice_number>
+        <dates>
+          <invoice>2026-01-15</invoice>
+          <paid>2026-02-02</paid>
+        </dates>
+        <amounts_paid>
+          <amount_paid>
+            <currency>EUR</currency>
+            <amount>2000.00</amount>
+            <cost_type>gold-oa</cost_type>
+            <vat>19.00</vat>
+          </amount_paid>
+        </amounts_paid>
+      </invoice>
+    </cost_data>
+  </publication>
+</data>
